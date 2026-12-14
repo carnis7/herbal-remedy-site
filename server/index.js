@@ -11,7 +11,7 @@ const root = path.resolve(here, "..");
 const PORT = process.env.PORT || 3000;
 
 const library = await new Library(path.join(root, "library")).load();
-console.log(`Library: ${library.stats().documents.length} documents, ${library.stats().passages} passages`);
+console.log(`Library: ${library.stats().collections.map((c) => `${c.name} (${c.passages})`).join(", ")}`);
 
 const app = express();
 app.use(express.json({ limit: "64kb" }));
@@ -41,7 +41,9 @@ app.post("/api/ask", async (req, res) => {
   if (recentUser && (followUp || passages.length === 0)) {
     passages = library.search(`${question} ${question} ${recentUser}`, 8);
   }
-  const sources = Object.fromEntries(passages.map((p) => [p.id, { source: p.source, heading: p.heading }]));
+  const sources = Object.fromEntries(
+    passages.map((p) => [p.id, { source: p.source, heading: p.heading, page: p.page, url: p.url }])
+  );
 
   let reply;
   let mode = "ai";

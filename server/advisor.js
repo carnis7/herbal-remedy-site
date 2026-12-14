@@ -17,6 +17,9 @@ How to answer:
 - In "alternatives", give 2-4 other options worth considering (other herbs, foods, simple practices) with a one-line note each.
 - "lifestyle_tips": 0-3 short, gentle everyday tips. "follow_up_question": one question that would help you tailor advice (or empty string).
 - Never diagnose, never tell anyone to stop or replace prescribed medicine, and never promise a cure. Do not claim herbs treat cancer, serious infections, diabetes, heart disease or other serious conditions; for those, support alongside proper medical care only.
+- The library includes old and survival-oriented texts. Never recommend for self-treatment anything that is highly toxic or unsafe to use at home, even if a source describes it: for example datura/thorn apple, henbane, false hellebore, mayapple, bloodroot, pokeweed, lobelia taken internally, ephedra/Mormon tea, comfrey or coltsfoot taken internally, arnica taken internally, or household chemicals (bleach, boric acid, borax, potassium permanganate, mouthwash, diatomaceous earth) taken by mouth. If one comes up, mention it only to warn against it.
+- Prefer gentle, well-known remedies with a good safety record. Where sources disagree or a claim sounds extraordinary, be cautious and say that evidence is limited.
+- Put remedies in your own words rather than copying long passages from the sources.
 - Set "urgent" true and explain in "urgent_reason" if the symptoms described could be an emergency or need prompt medical care (e.g. chest pain, trouble breathing, signs of stroke, severe bleeding, high fever in a baby, suicidal thoughts). When urgent, the answer should lead with getting help now; remedies may be empty.
 - If the message isn't about health, herbs or natural healing, gently steer back and leave remedies empty.
 - Use plain text inside fields (no markdown headings). Keep the whole reply readable on a phone.`;
@@ -82,7 +85,7 @@ export function aiAvailable() {
 function formatPassages(passages) {
   if (!passages.length) return "(No matching passages were found in the library.)";
   return passages
-    .map((p) => `[id ${p.id}] ${p.source} › ${p.heading}\n${p.text}`)
+    .map((p) => `[id ${p.id}] ${p.source} › ${p.heading}${p.page ? ` (${p.page})` : ""}\n${p.text}`)
     .join("\n\n---\n\n");
 }
 
@@ -115,6 +118,15 @@ export async function askClaude({ question, history, passages }) {
   return JSON.parse(text);
 }
 
+// Entries never shown as a remedy card in library-only mode (too toxic for home use).
+const UNSAFE = new RegExp(
+  "datura|thorn apple|henbane|hyoscyamus|hellebore|veratrum|mayapple|podophyllum|bloodroot|sanguinaria|" +
+    "pokeweed|phytolacca|lobelia|ephedra|mormon tea|comfrey|symphytum|coltsfoot|tussilago|arnica|" +
+    "bleach|boric|borax|permanganate|diatomaceous|listerine|male fern|aspidium|dryopteris|pulsatilla|" +
+    "blue cohosh|false unicorn|meadow rue|club moss|aconite|monkshood|foxglove|digitalis|belladonna",
+  "i"
+);
+
 // Offline answer: no AI, just the most relevant passages, grouped by section.
 export function libraryOnlyAnswer({ passages }) {
   if (!passages.length) {
@@ -128,18 +140,23 @@ export function libraryOnlyAnswer({ passages }) {
     };
   }
   const seen = new Set();
-  const best = passages[0].score;
-  const top = passages.filter((p) => p.score >= best * 0.4 && !seen.has(p.heading) && seen.add(p.heading));
+  const safe = passages.filter((p) => !UNSAFE.test(p.heading));
+  if (!safe.length) return libraryOnlyAnswer({ passages: [] });
+  const best = safe[0].score;
+  const top = safe.filter((p) => p.score >= best * 0.4 && !seen.has(p.heading) && seen.add(p.heading));
   const [main, ...rest] = top;
   const field = (text, label) => {
     const m = text.match(new RegExp(`${label}:\\s*([^\\n]+)`, "i"));
     return m ? m[1].trim() : "";
   };
+  // Short excerpts only: the books are copyrighted, so we point to them rather than reproduce them.
+  const clip = (t, n = 300) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t);
   const pick = (p) => ({
     name: p.heading,
-    how_to_use: field(p.text, "How to use") || p.text.slice(0, 280) + (p.text.length > 280 ? "…" : ""),
-    why: field(p.text, "Traditionally used for") || field(p.text, "Why it helps"),
-    cautions: field(p.text, "Cautions") || "Check with a doctor or pharmacist before use.",
+    how_to_use: clip(field(p.text, "How to use") || field(p.text, "Medicinal Uses?") || p.text),
+    why: clip(field(p.text, "Traditionally used for") || field(p.text, "Why it helps"), 200),
+    cautions: clip(field(p.text, "Cautions") || field(p.text, "Warnings?") || "") ||
+      "Check with a doctor or pharmacist before use, especially if you take medicines, are pregnant or breastfeeding.",
     sources: [p.id],
   });
   return {
@@ -148,7 +165,7 @@ export function libraryOnlyAnswer({ passages }) {
     answer:
       "The AI herbalist is resting right now, so here are the library entries that best match what you described.",
     remedies: [main, ...rest.slice(0, 1)].map(pick),
-    alternatives: rest.slice(1, 4).map((p) => ({ name: p.heading, note: field(p.text, "Traditionally used for") || p.source })),
+    alternatives: rest.slice(1, 4).map((p) => ({ name: p.heading, note: clip(field(p.text, "Traditionally used for") || p.source, 120) })),
     lifestyle_tips: [],
     follow_up_question: "",
   };

@@ -3,6 +3,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
+import { structureBook } from "./book.js";
 
 const SUPPORTED = new Set([".md", ".txt", ".pdf"]);
 const CHUNK_TARGET = 900; // characters per passage, roughly
@@ -69,11 +70,25 @@ async function walk(dir) {
 }
 
 async function readText(file) {
-  if (file.toLowerCase().endsWith(".pdf")) {
-    const data = await pdfParse(await fs.readFile(file));
-    return data.text;
-  }
-  return fs.readFile(file, "utf8");
+  const raw = file.toLowerCase().endsWith(".pdf")
+    ? (await pdfParse(await fs.readFile(file))).text
+    : await fs.readFile(file, "utf8");
+  // PDFs often carry soft hyphens and stray control characters inside words.
+  return raw.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u00ad\ufffd\ufffe]/g, "");
+}
+
+// Plain-text herbals often mark entries with an unindented ALL-CAPS line,
+// e.g. "ASTRAGALUS MEMBRANACEUS  (Huang-Chi)".
+function isCapsHeading(line) {
+  if (!line || /^\s/.test(line) || line.length > 90) return false;
+  const letters = line.replace(/\([^)]*\)/g, "").replace(/[^A-Za-z]/g, "");
+  if (letters.length < 4) return false;
+  const upper = letters.replace(/[^A-Z]/g, "").length;
+  return upper / letters.length > 0.9 && !/[.:;,]\s*$/.test(line.trim());
+}
+
+function titleCase(s) {
+  return s.replace(/\s+/g, " ").replace(/\b([A-Z])([A-Z']+)\b/g, (_, a, b) => a + b.toLowerCase());
 }
 
 // Split on headings/blank lines, then pack paragraphs into ~CHUNK_TARGET passages.
@@ -90,9 +105,10 @@ function chunk(text, title) {
   };
   for (const line of lines) {
     const h = line.match(/^#{1,4}\s+(.*)/);
-    if (h) {
+    if (h || isCapsHeading(line)) {
       flush();
-      heading = h[1].trim();
+      heading = h ? h[1].trim() : titleCase(line.trim());
+      if (!h) buf.push(line); // keep the entry name in the passage text too
       continue;
     }
     buf.push(line);
@@ -118,23 +134,42 @@ export class Library {
       const rel = path.relative(this.root, file);
       const title = path.basename(file).replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
       try {
-        const text = await readText(file);
-        const pieces = chunk(text, title);
+        let text = await readText(file);
+        // Imported web pages start with "Source-URL: ..." and "Title: ..." lines.
+        let url = null;
+        let docTitle = title;
+        const meta = text.match(/^Source-URL: (\S+)\n(?:Title: (.*)\n)?/);
+        if (meta) {
+          url = meta[1];
+          if (meta[2]) docTitle = meta[2].trim();
+          text = text.slice(meta[0].length);
+        }
+        // Web pages: one entry per page, so their sub-headings stay as plain text.
+        if (url) text = text.replace(/^#{1,4} /gm, "");
+        const pieces = (!url && structureBook(text)) || chunk(text, docTitle);
         pieces.forEach((c, i) => {
           this.passages.push({
             id: `${this.passages.length}`,
-            source: title,
+            source: docTitle,
             file: rel,
+            url,
+            page: c.page || null,
             heading: c.heading,
             text: c.text,
             tokens: tokenize(`${c.heading} ${c.heading} ${c.text}`),
             order: i,
           });
         });
-        this.docs.push({ file: rel, title, passages: pieces.length, sample: rel.startsWith("sample") });
+        this.docs.push({ file: rel, title: docTitle, url, passages: pieces.length, sample: rel.startsWith("sample") });
       } catch (err) {
         console.warn(`Could not read ${rel}: ${err.message}`);
       }
+    }
+    // The sample placeholder only fills in until real books are added.
+    if (this.docs.some((d) => !d.sample)) {
+      this.passages = this.passages.filter((p) => !p.file.startsWith("sample"));
+      this.passages.forEach((p, i) => (p.id = `${i}`));
+      this.docs = this.docs.filter((d) => !d.sample);
     }
     this.#index();
     return this;
@@ -170,12 +205,29 @@ export class Library {
       if (s > 0) scored.push({ p, s });
     }
     scored.sort((a, b2) => b2.s - a.s);
-    return scored.slice(0, k).map(({ p, s }) => ({
-      id: p.id, source: p.source, heading: p.heading, text: p.text, score: +s.toFixed(2),
+    // At most 2 passages per entry, so one long entry can't crowd out the rest.
+    const perEntry = new Map();
+    const picked = scored.filter(({ p }) => {
+      const key = `${p.file}|${p.heading}`;
+      perEntry.set(key, (perEntry.get(key) || 0) + 1);
+      return perEntry.get(key) <= 2;
+    });
+    return picked.slice(0, k).map(({ p, s }) => ({
+      id: p.id, source: p.source, heading: p.heading, page: p.page, url: p.url, text: p.text, score: +s.toFixed(2),
     }));
   }
 
   stats() {
-    return { documents: this.docs, passages: this.passages.length };
+    // Group imported web pages by site so the list stays readable.
+    const groups = new Map();
+    for (const d of this.docs) {
+      const parts = d.file.split(/[\\/]/);
+      const key = parts[0] === "web" && parts.length > 2 ? `web/${parts[1]}` : d.file;
+      const g = groups.get(key) || { name: parts[0] === "web" ? parts[1] : d.title, documents: 0, passages: 0, sample: d.sample, web: parts[0] === "web" };
+      g.documents += 1;
+      g.passages += d.passages;
+      groups.set(key, g);
+    }
+    return { collections: [...groups.values()], passages: this.passages.length };
   }
 }

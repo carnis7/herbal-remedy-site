@@ -10,10 +10,10 @@ fetch("/api/info")
   .then((r) => r.json())
   .then((info) => {
     $("#disclaimer-text").textContent = info.disclaimer;
-    const docs = info.library.documents;
-    const own = docs.filter((d) => !d.sample).length;
+    const cols = info.library.collections;
+    const own = cols.filter((c) => !c.sample).length;
     $("#status").textContent =
-      `Library: ${docs.length} book${docs.length === 1 ? "" : "s"}` +
+      `Library: ${cols.length} source${cols.length === 1 ? "" : "s"}` +
       (own ? "" : " (sample content only)") +
       ` · ${info.ai ? "AI herbalist awake" : "library-only mode"}`;
   })
@@ -109,11 +109,7 @@ function addReply(data) {
     if (r.why) $(".why", card).textContent = r.why;
     else { $(".why", card).remove(); $(".why-label", card).remove(); }
     $(".cautions", card).textContent = r.cautions;
-    const cites = (r.sources || [])
-      .map((id) => data.sources?.[id])
-      .filter(Boolean)
-      .map((s) => `${s.source} › ${s.heading}`);
-    $(".sources", card).textContent = cites.length ? `From: ${[...new Set(cites)].join("; ")}` : "";
+    renderSources($(".sources", card), r.sources, data.sources);
     remedies.append(card);
   }
 
@@ -132,6 +128,31 @@ function addReply(data) {
 
   convo.append(node);
   article.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// "From: Book › Entry (p. 59)", linking to the web page when there is one.
+function renderSources(el, ids, lookup) {
+  const seen = new Set();
+  const cites = (ids || []).map((id) => lookup?.[id]).filter((c) => {
+    const key = c && `${c.source}|${c.heading}`;
+    return c && !seen.has(key) && seen.add(key);
+  });
+  if (!cites.length) return;
+  el.append("From: ");
+  cites.forEach((c, i) => {
+    if (i) el.append("; ");
+    const label = `${c.source} › ${c.heading}${c.page ? ` (${c.page})` : ""}`;
+    if (c.url) {
+      const a = document.createElement("a");
+      a.href = c.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = label;
+      el.append(a);
+    } else {
+      el.append(label);
+    }
+  });
 }
 
 function fillList(section, items, render) {

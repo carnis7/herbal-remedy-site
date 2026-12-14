@@ -33,9 +33,27 @@ Optional settings (environment variables):
 
 Drop files into `library/` (subfolders are fine). Supported: **PDF** (text-based, not scanned images), **Markdown** and **plain text**. Then restart, or call `POST /api/reload`.
 
-- Headings (`# Title`, `## Chamomile`) help the most: each passage is labelled with its nearest heading, and that's what the site cites.
-- Lines like `Traditionally used for:`, `How to use:` and `Cautions:` are picked up directly in library-only mode.
-- Delete `library/sample/` once your own content is in. It is placeholder text written for this prototype.
+- **Books with a contents page** (like most PDFs) are split automatically into one section per contents entry, e.g. one per plant, and cited with page numbers ("The Lost Book of Herbal Remedies › Chamomile (pp. 59-62)").
+- **Copyrighted books go in `library/private/`.** That folder is git-ignored, so the book never ends up in the public repository. Copy it onto your server separately.
+- Markdown headings (`## Chamomile`) and unindented ALL-CAPS lines in plain text are used as entry names.
+- `library/sample/` is placeholder text. It is ignored automatically once any real book is present.
+
+## Add websites
+
+Web sources are listed in `library/sources.json`, and downloaded with:
+
+```bash
+npm run import-web              # downloads anything new (first run of A Modern Herbal takes ~30-40 min)
+npm run import-web -- --refresh # downloads everything again
+```
+
+Pages are saved as text in `library/web/` (git-ignored) and cited with a link back to the original page. Each source has a `start` page, a `follow` pattern for links to crawl, and a `save` pattern for pages to keep. Currently:
+
+| Source | Status |
+|---|---|
+| A Modern Herbal (Grieve) on botanical.com | Imports (~800 herb pages) |
+| Michael Moore's Clinical Herb Manuals (swsbm.com) | Imports (5 manuals; the author allows free non-commercial sharing) |
+| NCBI Bookshelf, *Herbal Medicine: Biomolecular and Clinical Aspects* | **Blocked**: NCBI shows a browser check to automated downloads. Save the chapter as a PDF from your browser and put it in `library/private/`. |
 
 ## How it works
 

@@ -1,2 +1,7 @@
 node_modules/
 .env
+
+# Copyrighted books: keep them out of the public repository.
+library/private/
+# Downloaded by `npm run import-web`.
+library/web/
