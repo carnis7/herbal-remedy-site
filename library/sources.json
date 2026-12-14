@@ -1,0 +1,29 @@
+[
+  {
+    "name": "A Modern Herbal (Mrs. M. Grieve, 1931) on botanical.com",
+    "start": "https://botanical.com/botanical/mgmh/mgmh.html",
+    "follow": "^https://(www\\.)?botanical\\.com/botanical/mgmh/(comindx[a-z]?\\.html|[a-z]/[^/]+\\.html)$",
+    "save": "^https://(www\\.)?botanical\\.com/botanical/mgmh/[a-z]/[^/]+\\.html$",
+    "maxPages": 1300
+  },
+  {
+    "name": "Michael Moore's Clinical Herb Manuals (swsbm.com)",
+    "start": "https://www.swsbm.com/ManualsMM/MansMM.html",
+    "follow": "^https://www\\.swsbm\\.com/ManualsMM/[^/]+\\.txt$",
+    "save": "^https://www\\.swsbm\\.com/ManualsMM/[^/]+\\.txt$",
+    "maxPages": 60,
+    "titles": {
+      "MatMed5.txt": "Herbal Materia Medica",
+      "Formulary2.txt": "Herb Formulas for Clinic and Home",
+      "HerbMedContra1.txt": "Herbal-Medical Contraindications",
+      "MedHerbGloss2.txt": "Herbal-Medical Glossary",
+      "HerbRep3.txt": "Herbal Repertory in Clinical Practice"
+    }
+  },
+  {
+    "name": "Herbal Medicine: Biomolecular and Clinical Aspects (NCBI Bookshelf)",
+    "start": "https://www.ncbi.nlm.nih.gov/books/NBK92773/",
+    "save": "^https://www\\.ncbi\\.nlm\\.nih\\.gov/books/NBK92773/$",
+    "maxPages": 1
+  }
+]

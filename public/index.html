@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mossy Hollow · herbal remedies &amp; natural healing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Caveat:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍄</text></svg>" />
+</head>
+<body>
+  <!-- decorative woodland edges -->
+  <div class="vines vines-left" aria-hidden="true"></div>
+  <div class="vines vines-right" aria-hidden="true"></div>
+
+  <main class="hollow">
+    <header class="sign">
+      <svg class="mushroom" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M6 30C6 14 19 6 32 6s26 8 26 24c0 3-2 4-5 4H11c-3 0-5-1-5-4Z" fill="var(--toadstool)"/>
+        <circle cx="20" cy="20" r="4" fill="var(--cream)"/><circle cx="36" cy="14" r="3" fill="var(--cream)"/>
+        <circle cx="46" cy="24" r="4.5" fill="var(--cream)"/><circle cx="29" cy="26" r="2.5" fill="var(--cream)"/>
+        <path d="M24 34h16l2 22c0 2-2 3-4 3H26c-2 0-4-1-4-3l2-22Z" fill="var(--cream)"/>
+      </svg>
+      <div>
+        <h1>Mossy Hollow</h1>
+        <p class="tagline">a hedge-witch's kitchen of herbs, roots &amp; gentle remedies</p>
+      </div>
+    </header>
+
+    <section class="cauldron" aria-label="Ask the herbalist">
+      <form id="ask-form">
+        <label for="question" class="handwritten">Tell the herbalist what ails you…</label>
+        <textarea id="question" rows="3" maxlength="2000"
+          placeholder="e.g. I've had a scratchy throat and a dry cough for two days, and I can't sleep"></textarea>
+        <div class="form-row">
+          <div class="charms" id="charms">
+            <button type="button" class="charm">I can't fall asleep</button>
+            <button type="button" class="charm">Sore throat &amp; cough</button>
+            <button type="button" class="charm">Bruised my knee</button>
+            <button type="button" class="charm">Always tired and pale</button>
+            <button type="button" class="charm">Bloated after meals</button>
+          </div>
+          <button type="submit" id="ask-btn" class="brew">Brew an answer 🌿</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="conversation" class="conversation" aria-live="polite"></section>
+
+    <footer class="disclaimer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 4 7 6 7 11a7 7 0 0 1-14 0c0-5 4-7 7-11Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <p id="disclaimer-text">Mossy Hollow shares traditional herbal knowledge for learning, not medical advice.</p>
+      <p class="status" id="status"></p>
+    </footer>
+  </main>
+
+  <template id="tpl-user">
+    <article class="bubble user"><p class="text"></p></article>
+  </template>
+
+  <template id="tpl-reply">
+    <article class="reply">
+      <div class="urgent" hidden>
+        <strong class="urgent-title">Please seek help now</strong>
+        <p class="urgent-text"></p>
+      </div>
+      <div class="parchment">
+        <p class="answer"></p>
+        <p class="follow-up handwritten"></p>
+      </div>
+      <div class="remedies"></div>
+      <div class="alternatives" hidden>
+        <h3>Other paths through the woods</h3>
+        <ul></ul>
+      </div>
+      <div class="tips" hidden>
+        <h3>Little hearth habits</h3>
+        <ul></ul>
+      </div>
+      <p class="mode-note" hidden></p>
+    </article>
+  </template>
+
+  <template id="tpl-remedy">
+    <section class="remedy">
+      <h3 class="name"></h3>
+      <dl>
+        <dt>How to use</dt><dd class="how"></dd>
+        <dt class="why-label">Why it helps</dt><dd class="why"></dd>
+        <dt class="caution-label">⚠ Take care</dt><dd class="cautions"></dd>
+      </dl>
+      <p class="sources"></p>
+    </section>
+  </template>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
